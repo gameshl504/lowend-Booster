@@ -1,0 +1,16 @@
+name: 📊 Reporte de resultados
+description: Cuéntanos cómo te fue en tu teléfono
+labels: [resultados]
+body:
+  - type: input
+    attributes: {label: Modelo del teléfono, placeholder: Samsung Galaxy A05}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Versión de Android}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Juego / app probada}
+  - type: input
+    attributes: {label: FPS antes → después, placeholder: "15 → 24"}
+  - type: textarea
+    attributes: {label: Ajustes activados y notas}

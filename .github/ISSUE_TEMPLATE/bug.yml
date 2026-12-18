@@ -1,0 +1,12 @@
+name: 🐛 Error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: input
+    attributes: {label: Modelo y versión de Android}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: ¿Qué pasó?, description: Incluye lo que dice el "Registro" de la app}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Pasos para reproducirlo}
