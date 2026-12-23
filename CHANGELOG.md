@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0] - 2026-12-22
+### Añadido
+- **Medidor de fps** (`PerfMeter`): graba 60 s desde el shell de Shizuku (sobrevive si Android congela la app) y calcula fps promedio, fps del 1 % peor y tirones. Etiqueta cada medición como *con ajustes* / *sin ajustes* para comparar.
+- **Liberar RAM y abrir juego** en un toque.
+- Restringir fondo ahora también marca la app como *restringida* en el sistema (opcional, si el teléfono lo soporta).
+### Corregido
+- **Limpiar caché ya no forma parte del perfil Jugar**: borraba los shaders de los juegos y podía aumentar los tirones. Ahora es solo una acción manual con aviso.
+
 ## [0.2.0] - 2026-12-22
 ### Añadido
 - **Quitar desenfoques** (`disable_window_blurs`, Android 12+): menos carga de GPU.

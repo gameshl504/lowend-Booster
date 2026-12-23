@@ -42,6 +42,10 @@ adb shell cmd game reset nombre.del.paquete
 
 > La resolución (`wm size`) **sobrevive a los reinicios**. Si la interfaz queda inutilizable, usa el comando de rescate desde un PC.
 
+## Limpiar caché: cuándo sí y cuándo no
+
+Borra la caché de **todas** las apps, incluidos los shaders ya compilados de los juegos. La primera partida después de limpiarla puede dar más tirones. Por eso **no** forma parte del perfil *Jugar*: úsalo de vez en cuando para recuperar almacenamiento, nunca justo antes de jugar.
+
 ## Qué nunca hace la app
 
 - No modifica archivos de otras apps ni de juegos.

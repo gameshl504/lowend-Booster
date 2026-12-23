@@ -38,6 +38,8 @@ Una app pensada para teléfonos como el **Samsung Galaxy A05** (2–4 GB de RAM,
 | 🎮 **Modo rendimiento por juego** | Game Manager del sistema | Android 12+ *(opcional)* |
 | 🧊 **Congelar bloatware** | Desactiva apps sin desinstalarlas | Cualquier Android |
 | 📊 **Monitor** | RAM y temperatura en vivo | — |
+| 🎯 **Medidor de fps** | Mide fps, 1 % peor y tirones de un juego, con y sin ajustes | Shizuku |
+| ▶️ **Liberar RAM y abrir** | Cierra procesos y lanza el juego | — |
 | 🔁 **Perfiles** | *Jugar* y *Normal* con un toque | — |
 | ↩️ **Restaurar todo** | Botón que deshace absolutamente todo | — |
 

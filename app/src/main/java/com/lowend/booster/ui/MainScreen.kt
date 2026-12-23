@@ -269,17 +269,23 @@ private fun TweakRow(
 private fun GameCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Panel {
     val g = s.game
     if (g == null) {
-        Text("Elige el juego que quieres optimizar.", color = Muted, fontSize = 13.sp)
+        Text("Elige el juego que quieres optimizar y medir.", color = Muted, fontSize = 13.sp)
         OutlinedButton(onClick = onPick, modifier = Modifier.padding(top = 8.dp)) { Text("Elegir app") }
     } else {
         Text(g.label, fontWeight = FontWeight.Bold)
         Text(g.pkg, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+        Button(
+            onClick = { vm.launchGame(g.pkg) }, enabled = s.busy == null,
+            modifier = Modifier.padding(top = 10.dp)
+        ) { Text("▶ Liberar RAM y abrir") }
+
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (s.caps?.packageCompile == true) {
-                Button(onClick = { vm.compile(g.pkg) }, enabled = s.busy == null) { Text("Compilar") }
+                OutlinedButton(onClick = { vm.compile(g.pkg) }, enabled = s.busy == null) { Text("Compilar") }
             }
             if (s.caps?.gameManager == true) {
-                Button(onClick = { vm.gameMode(g.pkg) }, enabled = s.busy == null) { Text("Modo rend.") }
+                OutlinedButton(onClick = { vm.gameMode(g.pkg) }, enabled = s.busy == null) { Text("Modo rend.") }
                 if (g.pkg in s.tuned) {
                     OutlinedButton(onClick = { vm.gameReset(g.pkg) }, enabled = s.busy == null) { Text("Restaurar") }
                 }
@@ -289,6 +295,25 @@ private fun GameCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Pan
             Text(
                 "Tu teléfono no tiene Game Manager: solo se ofrece la compilación.",
                 color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        Text("Medidor de fps", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+        Text(
+            "Pulsa Medir, abre el juego y juega 60 s. Repite con y sin ajustes para comparar.",
+            color = Muted, fontSize = 12.sp
+        )
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { vm.startMeasure(g.pkg) }, enabled = s.busy == null) { Text("Medir 60 s") }
+            OutlinedButton(onClick = vm::showMeasure, enabled = s.busy == null) { Text("Ver resultado") }
+        }
+        s.perfNote?.let {
+            Text(it, color = Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        for (line in s.perfResults.take(4)) {
+            Text(
+                line, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
         TextButton(onClick = onPick) { Text("Cambiar app") }

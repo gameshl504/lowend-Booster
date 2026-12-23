@@ -58,11 +58,25 @@ object PerApp {
 
     // ---- Restringir fondo: alternativa más segura que congelar ----
     // La app sigue instalada y se abre normal; solo deja de correr en segundo plano.
-    suspend fun restrictBackground(pkg: String) =
-        if (!valid(pkg)) invalid(pkg) else ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND ignore")
+    suspend fun restrictBackground(pkg: String): ShellResult {
+        if (!valid(pkg)) return invalid(pkg)
+        val r = ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND ignore")
+        // Extra, opcional: que Android la trate como "restringida". Si no existe, no pasa nada.
+        if (r.ok) ShizukuShell.exec("am set-standby-bucket $pkg restricted")
+        return r
+    }
 
-    suspend fun allowBackground(pkg: String) =
-        if (!valid(pkg)) invalid(pkg) else ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND default")
+    suspend fun allowBackground(pkg: String): ShellResult {
+        if (!valid(pkg)) return invalid(pkg)
+        val r = ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND default")
+        if (r.ok) ShizukuShell.exec("am set-standby-bucket $pkg working_set")
+        return r
+    }
+
+    /** Abre la app (como tocar su icono). */
+    suspend fun launch(pkg: String) =
+        if (!valid(pkg)) invalid(pkg)
+        else ShizukuShell.exec("monkey -p $pkg -c android.intent.category.LAUNCHER 1")
 
     // ---- Ajustes para juegos ----
     /** Game Manager: solo en teléfonos que lo tengan (Android 12+). */

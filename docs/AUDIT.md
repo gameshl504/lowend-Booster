@@ -1,4 +1,4 @@
-# Auditoría del prototipo (v0.2.0)
+# Auditoría del prototipo (v0.3.0)
 
 Estado honesto de lo que es real, lo que no se ha probado y lo que es solo un marcador.
 
@@ -35,6 +35,8 @@ No hay *stubs* ni simulaciones: todo lo que la UI dispara ejecuta un comando rea
 | `PerApp.restrictBackground/allowBackground` | `cmd appops set … RUN_IN_BACKGROUND` | ❌ |
 | `ResolutionGuard` | `sh` en segundo plano con `sleep` + `wm size reset` | ❌ |
 | `BoosterViewModel.restoreAll` | Revierte todo lo anterior | ❌ |
+| `PerfMeter` | script `sh` en segundo plano: `dumpsys SurfaceFlinger --list` / `--latency` | ❌ |
+| `PerApp.launch` | `monkey -p <paquete> -c android.intent.category.LAUNCHER 1` | ❌ |
 | `BoosterViewModel.sampleMonitor` | `ActivityManager.MemoryInfo`, intent de batería | ❌ |
 
 ### Marcadores y cosas que **no** existen todavía

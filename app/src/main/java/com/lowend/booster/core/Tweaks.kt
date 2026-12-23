@@ -116,7 +116,7 @@ object DisableBlurTweak : Tweak(
 object TrimCachesTweak : Tweak(
     id = "trim_caches",
     title = "Limpiar caché",
-    description = "Libera almacenamiento borrando solo cachés. No borra datos ni sesiones.",
+    description = "Libera almacenamiento borrando solo cachés (no datos ni sesiones). Úsalo de vez en cuando, no antes de jugar: los juegos tienen que regenerar sus shaders y la primera partida da más tirones.",
     oneShot = true
 ) {
     override fun supported(c: Capabilities) = true

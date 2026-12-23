@@ -13,6 +13,8 @@
 | `shell` | `ShizukuShell.kt` | Estado de Shizuku y ejecución de comandos (`Shizuku.newProcess` por reflexión) |
 | `core` | `Capabilities.kt` | Detecta Android, Game Manager, `wm size`, `cmd package` |
 | `core` | `Tweaks.kt` | Ajustes globales: animaciones, resolución, liberar RAM, compilar |
+| `core` | `PerfMeter.kt` | Graba fotogramas desde el shell y calcula fps, 1 % peor y tirones |
+| `core` | `ResolutionGuard.kt` | Reversión programada de la resolución |
 | `core` | `PerApp.kt` | Acciones por app: congelar, modo rendimiento, compilar |
 | `core` | `Store.kt` | Valores originales y qué está activo (SharedPreferences) |
 | `ui` | `BoosterViewModel.kt` | Estado, tareas en segundo plano, monitor de RAM/temperatura |
@@ -37,6 +39,8 @@ Con eso cada ajuste decide con `supported(caps)` si se muestra. **En un teléfon
 | Limpiar caché | `pm trim-caches <tamaño>` |
 | Restringir fondo | `cmd appops set <paquete> RUN_IN_BACKGROUND ignore` / `default` |
 | Liberar RAM | `am kill-all` |
+| Abrir juego | `monkey -p <paquete> -c android.intent.category.LAUNCHER 1` |
+| Medidor de fps | script en el shell: `dumpsys SurfaceFlinger --list` + `--latency "<capa>"` cada segundo, guardado en `/data/local/tmp/lowend_perf.txt` |
 | Recompilar todo | `cmd package compile -m speed-profile -a` |
 | Recompilar un juego | `cmd package compile -m speed-profile -f <paquete>` |
 | Modo rendimiento | `cmd game mode performance <paquete>` / `cmd game reset <paquete>` |

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.lowend.booster.core.AppInfo
 import com.lowend.booster.core.Capabilities
 import com.lowend.booster.core.PerApp
+import com.lowend.booster.core.PerfMeter
 import com.lowend.booster.core.ResolutionGuard
 import com.lowend.booster.core.Store
 import com.lowend.booster.core.Tweak
@@ -24,6 +25,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 import rikka.shizuku.Shizuku
 
@@ -42,7 +46,9 @@ data class UiState(
     val busy: String? = null,
     val log: List<String> = emptyList(),
     val apps: List<AppInfo> = emptyList(),
-    val game: AppInfo? = null
+    val game: AppInfo? = null,
+    val perfNote: String? = null,
+    val perfResults: List<String> = emptyList()
 ) {
     val ready get() = shizuku == ShizukuShell.State.READY && caps != null
 }
@@ -150,7 +156,7 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
     fun playProfile() = task("Perfil Jugar") {
         val caps = _ui.value.caps ?: return@task
         var resolutionChanged = false
-        for (t in Tweaks.all.filter { it.supported(caps) && it.id != "compile_all" }) {
+        for (t in Tweaks.all.filter { it.supported(caps) && it.id != "compile_all" && it.id != "trim_caches" }) {
             if (!t.oneShot && t.id in store.active()) continue
             val r = t.apply(caps, store)
             if (r.ok && !t.oneShot) store.setActive(t.id, true)
@@ -207,6 +213,44 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
         if (r.ok) store.setFrozen(pkg, false)
         _ui.update { it.copy(frozen = store.frozen()) }
         report("Reactivada: $pkg", r)
+    }
+
+    // ------------------------------------------------------- abrir y medir
+
+    /** Libera RAM y abre el juego (sin tocar la resolución, que necesita confirmación). */
+    fun launchGame(pkg: String) = task("Abrir juego") {
+        val caps = _ui.value.caps ?: return@task
+        report("Liberar RAM", Tweaks.all.first { it.id == "kill_bg" }.apply(caps, store))
+        report("Abrir $pkg", PerApp.launch(pkg))
+    }
+
+    /** Empieza a grabar fps durante [seconds] s; el juego debe estar abierto y en pantalla. */
+    fun startMeasure(pkg: String, seconds: Int = 60) = task("Medidor") {
+        val r = PerfMeter.start(pkg, seconds)
+        if (r.ok) {
+            val end = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                .format(Date(System.currentTimeMillis() + seconds * 1000L))
+            _ui.update { it.copy(perfNote = "Grabando… abre el juego y juega hasta las $end. Luego vuelve y pulsa «Ver resultado».") }
+        }
+        report("Medidor iniciado ($seconds s)", r)
+    }
+
+    fun showMeasure() = task("Resultado") {
+        if (!PerfMeter.finished()) {
+            _ui.update { it.copy(perfNote = "Todavía grabando o no se ha iniciado. Espera a que termine.") }
+            return@task
+        }
+        val res = PerfMeter.result()
+        if (res == null) {
+            _ui.update { it.copy(perfNote = "No hubo datos: ¿el juego estaba abierto y en pantalla todo el tiempo?") }
+            log("✘ Medidor: sin datos")
+        } else {
+            val s0 = _ui.value
+            val tag = if (s0.active.isNotEmpty() || s0.restricted.isNotEmpty()) "con ajustes" else "sin ajustes"
+            val line = "[$tag] ${res.summary()} · %.0f °C".format(s0.tempC)
+            _ui.update { it.copy(perfNote = null, perfResults = (listOf(line) + it.perfResults).take(6)) }
+            log("✔ Medición: $line")
+        }
     }
 
     // ------------------------------------------------- seguridad: resolución
