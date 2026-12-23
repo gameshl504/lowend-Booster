@@ -1,53 +1,45 @@
 # Cómo funciona
 
+Esta versión usa **solo APIs públicas de Android y permisos normales**. No hay procesos con privilegios, ni ADB, ni Shizuku.
+
 ```
- UI (Compose)  ──►  BoosterViewModel  ──►  Tweaks / PerApp  ──►  ShizukuShell  ──►  sh (permisos ADB)
-                          │                      ▲
-                          └─►  Capabilities ─────┘   (qué soporta este teléfono)
+ UI (Compose) ──► BoosterViewModel ──► core/   SystemInfo · Advice · Booster · Shortcuts
+                        │
+                        └──────────► update/ Updater · InstallReceiver
 ```
 
-## Capas
-
-| Paquete | Archivo | Responsabilidad |
-|---|---|---|
-| `shell` | `ShizukuShell.kt` | Estado de Shizuku y ejecución de comandos (`Shizuku.newProcess` por reflexión) |
-| `core` | `Capabilities.kt` | Detecta Android, Game Manager, `wm size`, `cmd package` |
-| `core` | `Tweaks.kt` | Ajustes globales: animaciones, resolución, liberar RAM, compilar |
-| `core` | `PerfMeter.kt` | Graba fotogramas desde el shell y calcula fps, 1 % peor y tirones |
-| `core` | `ResolutionGuard.kt` | Reversión programada de la resolución |
-| `core` | `PerApp.kt` | Acciones por app: congelar, modo rendimiento, compilar |
-| `core` | `Store.kt` | Valores originales y qué está activo (SharedPreferences) |
-| `ui` | `BoosterViewModel.kt` | Estado, tareas en segundo plano, monitor de RAM/temperatura |
-| `ui` | `MainScreen.kt` | Pantalla única en Compose |
-
-## Detección de capacidades
-
-Al abrir la app (con Shizuku listo) se ejecutan:
-
-- `cmd -l` → ¿existe el servicio `game`? (Game Manager, Android 12+) y `package`.
-- `wm size` → resolución física y si se puede cambiar.
-
-Con eso cada ajuste decide con `supported(caps)` si se muestra. **En un teléfono sin Game Manager, esa opción no aparece y el resto funciona igual.**
-
-## Comandos que se usan
-
-| Ajuste | Comando |
+| Archivo | Responsabilidad |
 |---|---|
-| Animaciones | `settings put global window_animation_scale 0.0` (y las otras dos) |
-| Resolución | `wm size 540x1200` / `wm size reset` (con `ResolutionGuard`: reversión programada en el shell) |
-| Quitar desenfoques | `settings put global disable_window_blurs 1` |
-| Limpiar caché | `pm trim-caches <tamaño>` |
-| Restringir fondo | `cmd appops set <paquete> RUN_IN_BACKGROUND ignore` / `default` |
-| Liberar RAM | `am kill-all` |
-| Abrir juego | `monkey -p <paquete> -c android.intent.category.LAUNCHER 1` |
-| Medidor de fps | script en el shell: `dumpsys SurfaceFlinger --list` + `--latency "<capa>"` cada segundo, guardado en `/data/local/tmp/lowend_perf.txt` |
-| Recompilar todo | `cmd package compile -m speed-profile -a` |
-| Recompilar un juego | `cmd package compile -m speed-profile -f <paquete>` |
-| Modo rendimiento | `cmd game mode performance <paquete>` / `cmd game reset <paquete>` |
-| Congelar | `pm disable-user --user 0 <paquete>` / `pm enable --user 0 <paquete>` |
+| `core/SystemInfo.kt` | Lee RAM (`ActivityManager`), almacenamiento (`StatFs`), batería/temperatura, **estado térmico** (`PowerManager.currentThermalStatus`, API 29+) y margen térmico (`getThermalHeadroom`, API 30+) |
+| `core/Advice.kt` | Convierte esas lecturas en consejos concretos |
+| `core/Booster.kt` | Liberar RAM, abrir el juego, No molestar |
+| `core/Booster.kt` → `Shortcuts` | Intents a pantallas del sistema |
+| `update/Updater.kt` | Consulta GitHub, descarga, verifica y entrega el APK a `PackageInstaller` |
+| `update/InstallReceiver.kt` | Recibe el resultado del instalador |
+| `ui/*` | Pantalla única y estado |
 
-## Añadir un ajuste nuevo
+## Qué hace cada acción
 
-1. Crea un `object` que extienda `Tweak` en `core/Tweaks.kt`.
-2. Implementa `supported`, `apply` y (si es reversible) `revert`; guarda el valor original en `Store`.
-3. Añádelo a la lista `Tweaks.all`. La interfaz lo muestra sola.
+| Acción | API usada | Notas |
+|---|---|---|
+| Liberar RAM | `ActivityManager.killBackgroundProcesses(pkg)` | Permiso normal `KILL_BACKGROUND_PROCESSES`. Solo afecta a procesos **ya en segundo plano**; se omiten apps del sistema, el launcher, el teclado y la propia app. Android puede reiniciar algunos procesos después |
+| Abrir juego | `getLaunchIntentForPackage` | — |
+| No molestar | `NotificationManager.setInterruptionFilter(ALARMS)` | Requiere que el usuario conceda «Acceso a No molestar» en Ajustes. Se guarda y se restaura el modo anterior |
+| Limpiar caché | `StorageManager.ACTION_CLEAR_APP_CACHE` | Abre la ventana del sistema; la app no borra nada por su cuenta |
+| Actualizar | `PackageInstaller` + `REQUEST_INSTALL_PACKAGES` | Ver [UPDATES.md](UPDATES.md) |
+
+## Qué no se puede hacer (y por qué)
+
+Estas cosas existían en la versión con Shizuku y **se quitaron** porque Android las reserva a procesos con permisos de shell/ADB:
+
+- Cambiar la resolución (`wm size`) y las escalas de animación (`settings put global …`).
+- Congelar o restringir el fondo de **otras** apps (`pm disable-user`, `appops`).
+- Modo rendimiento de Game Manager para otra app.
+- Medir los fps de otro juego (`dumpsys SurfaceFlinger`).
+
+Las animaciones sí se pueden cambiar a mano desde *Opciones de desarrollador* (basta con tenerlas activas; no hace falta la depuración): la app incluye el atajo.
+
+## Compatibilidad
+
+- **Android 8.0+** (API 26).
+- El estado térmico requiere Android 10+; el margen térmico, Android 11+ y que el fabricante lo informe. Si no hay dato, la app muestra «No disponible» y no inventa nada.

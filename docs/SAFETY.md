@@ -1,58 +1,31 @@
-# Seguridad y cómo deshacer todo
+# Seguridad
 
-Cada ajuste de LowEnd Booster es reversible. La app guarda el valor original antes de cambiarlo.
+LowEnd Booster v0.4 **no modifica ajustes del sistema** ni archivos de otras apps. Eso reduce mucho el riesgo.
 
-## Deshacer desde la app
+## Qué puede hacer la app y cómo deshacerlo
 
-- Pulsa el perfil **Normal**: revierte animaciones y resolución.
-- En *Congelar bloatware* pulsa **Reactivar** en cada app congelada.
-- En *Un juego en concreto* pulsa **Restaurar** para quitar el modo rendimiento.
+| Acción | Efecto | Cómo deshacerlo |
+|---|---|---|
+| Liberar RAM | Android cierra procesos en segundo plano; algunas apps tardarán más en volver a abrir | No hay nada que deshacer; se reabren solas |
+| No molestar | Solo suenan alarmas | Apaga el interruptor (se restaura tu modo anterior) o desde Ajustes → No molestar |
+| Limpiar caché | La hace el sistema, con su propia ventana | — |
+| Atajos | Solo abren pantallas de Ajustes; los cambios los haces tú | — |
+| Actualizar | Instala una versión nueva de esta misma app | Desinstalar |
 
-## Salvaguardas incluidas
+## Permisos que usa y para qué
 
-- **Resolución con confirmación:** al bajarla aparece "¿Se ve bien la pantalla?" con cuenta atrás de 15 s. Si no pulsas *Mantener*, vuelve sola. Además, se programa un `wm size reset` **dentro del shell de Shizuku** a los 20 s, así que funciona aunque Android cierre la app por falta de RAM.
-- **Restaurar todo:** un botón que revierte resolución, animaciones, desenfoques, apps congeladas, restricciones de fondo y modos de juego.
-- **Restringir antes que congelar:** restringir el fondo no desactiva la app, por eso es la opción recomendada.
+| Permiso | Para qué |
+|---|---|
+| `INTERNET` | Consultar y descargar actualizaciones de GitHub |
+| `REQUEST_INSTALL_PACKAGES` / `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | Instalar la actualización de esta app |
+| `KILL_BACKGROUND_PROCESSES` | Liberar RAM |
+| `QUERY_ALL_PACKAGES` | Listar tus apps para elegir el juego y saber qué cerrar |
+| `ACCESS_NOTIFICATION_POLICY` | Poder pedirte acceso a «No molestar» |
 
-## Si algo sale mal: comandos de rescate
+No pide cámara, micrófono, ubicación, contactos, mensajes ni almacenamiento.
 
-Se ejecutan con ADB (PC) o desde la app de Shizuku/terminal con permisos de shell.
+## Recomendaciones
 
-```bash
-# Pantalla rara o interfaz demasiado grande
-adb shell wm size reset
-
-# Animaciones
-adb shell settings put global window_animation_scale 1.0
-adb shell settings put global transition_animation_scale 1.0
-adb shell settings put global animator_duration_scale 1.0
-
-# Reactivar una app congelada
-adb shell pm enable --user 0 nombre.del.paquete
-
-# Desenfoques
-adb shell settings delete global disable_window_blurs
-
-# Permitir de nuevo el fondo de una app restringida
-adb shell cmd appops set nombre.del.paquete RUN_IN_BACKGROUND default
-
-# Quitar el modo rendimiento de un juego
-adb shell cmd game reset nombre.del.paquete
-```
-
-> La resolución (`wm size`) **sobrevive a los reinicios**. Si la interfaz queda inutilizable, usa el comando de rescate desde un PC.
-
-## Limpiar caché: cuándo sí y cuándo no
-
-Borra la caché de **todas** las apps, incluidos los shaders ya compilados de los juegos. La primera partida después de limpiarla puede dar más tirones. Por eso **no** forma parte del perfil *Jugar*: úsalo de vez en cuando para recuperar almacenamiento, nunca justo antes de jugar.
-
-## Qué nunca hace la app
-
-- No modifica archivos de otras apps ni de juegos.
-- No usa root ni exploits.
-- No ofrece congelar el launcher, Ajustes, Teléfono, SystemUI, Google Play Services, teclados, ni a sí misma ni a Shizuku.
-- No toca nada relacionado con el anticheat de los juegos.
-
-## Aviso
-
-Congelar apps del sistema que no conoces puede causar fallos. Usa la lista con criterio y congela de una en una. Software provisto "tal cual", sin garantías (ver [LICENSE](../LICENSE)).
+- Instala actualizaciones solo desde la propia app o desde las Releases oficiales del repositorio.
+- «No molestar» (solo alarmas) silencia también llamadas y mensajes: apágalo si esperas algo importante.
+- Software provisto «tal cual», sin garantías (ver [LICENSE](../LICENSE)).

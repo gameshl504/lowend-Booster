@@ -4,10 +4,10 @@
 
 ## Reglas de oro
 
-1. **Todo ajuste debe ser reversible** o ser `oneShot` y seguro.
-2. **Nada de root ni exploits.** Solo lo que Shizuku permite.
-3. **Detecta antes de usar:** si un comando no existe en todos los Android, decide en `supported(caps)`.
-4. **No tocar juegos ni anticheat.** Solo ajustes del sistema.
+1. **Nada que necesite ADB, root, Shizuku ni depuración.** Solo APIs públicas y permisos normales de Android.
+2. **Nada de exploits.** Y todo cambio debe poder deshacerse o ser una acción de un solo uso y segura.
+3. **Comprueba el nivel de Android** (`Build.VERSION.SDK_INT`) antes de usar una API reciente y muestra «No disponible» en vez de inventar datos.
+4. **No tocar juegos ni anticheat.** La app nunca lee ni modifica archivos de otras apps.
 
 ## Cómo proponer un cambio
 

@@ -2,130 +2,101 @@
 
 # ⚡ LowEnd Booster
 
-**Más rendimiento para móviles Android de gama baja — sin root, con [Shizuku](https://shizuku.rikka.app/).**
+**Ayuda a que los móviles Android de gama baja rindan mejor en juegos — sin root, sin ADB, sin depuración y con actualizaciones dentro de la app.**
 
-*More performance for low-end Android phones — no root, powered by Shizuku.*
+*Helps low-end Android phones run games better — no root, no ADB, no debugging, with in-app updates.*
 
-[![Build](https://img.shields.io/github/actions/workflow/status/gameshl504/LowEnd-Booster/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](../../actions)
+[![Build](https://img.shields.io/github/actions/workflow/status/gameshl504/lowend-Booster/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](../../actions)
+[![Release](https://img.shields.io/github/v/release/gameshl504/lowend-Booster?style=for-the-badge&color=00E676)](../../releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#-compatibilidad)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00E676?style=for-the-badge)](LICENSE)
-
-[Español](#-español) · [English](#-english)
 
 </div>
 
 ---
 
-## 🇪🇸 Español
+## 🧭 Qué es (y qué no es)
 
-### ¿Qué es?
+Una app pensada para teléfonos con **2–4 GB de RAM**. Muchos juegos detectan la *depuración inalámbrica* y se bloquean, así que esta versión **no usa Shizuku ni ADB**: solo permisos normales de Android.
 
-Una app pensada para teléfonos como el **Samsung Galaxy A05** (2–4 GB de RAM, GPU modesta). Usa **Shizuku** para dar permisos de nivel ADB y aplica ajustes del sistema que una app normal no puede tocar, **todos reversibles**.
+La consecuencia, dicha sin rodeos: **hace menos** que una app con permisos de ADB. No cambia la resolución, no quita animaciones por sí sola, no congela apps y no mide fps de otros juegos. Lo que sí hace, lo hace de verdad y con datos medidos.
 
-### ✨ Qué hace
+### ✅ Lo que hace
 
-| Ajuste | Qué hace | Necesita |
+| Función | Cómo funciona | Permiso |
 |---|---|---|
-| 🎞️ **Quitar animaciones** | Pone las 3 escalas de animación en 0 | Cualquier Android |
-| 🖥️ **Bajar resolución** (85 / 75 / 60 %) | Menos píxeles que dibujar → más fps en GPUs débiles. Pide confirmar y se revierte sola | `wm size` |
-| 🌫️ **Quitar desenfoques** | Menos trabajo de GPU en cada frame | Android 12+ |
-| 🗑️ **Limpiar caché** | Libera almacenamiento sin tocar datos | Cualquier Android |
-| 🔒 **Restringir fondo** | La app deja de correr en segundo plano, sin desactivarla | Cualquier Android |
-| 🧹 **Liberar RAM** | Cierra procesos en caché antes de jugar | Cualquier Android |
-| ⚙️ **Recompilar apps** | `speed-profile` para que carguen más fluido | Android 7+ |
-| 🎮 **Modo rendimiento por juego** | Game Manager del sistema | Android 12+ *(opcional)* |
-| 🧊 **Congelar bloatware** | Desactiva apps sin desinstalarlas | Cualquier Android |
-| 📊 **Monitor** | RAM y temperatura en vivo | — |
-| 🎯 **Medidor de fps** | Mide fps, 1 % peor y tirones de un juego, con y sin ajustes | Shizuku |
-| ▶️ **Liberar RAM y abrir** | Cierra procesos y lanza el juego | — |
-| 🔁 **Perfiles** | *Jugar* y *Normal* con un toque | — |
-| ↩️ **Restaurar todo** | Botón que deshace absolutamente todo | — |
+| 🧹 **Liberar RAM** | Pide a Android cerrar los procesos en segundo plano de tus apps (nunca la que usas ni música/llamadas). Te muestra la RAM libre antes y después | Normal, automático |
+| ▶️ **Liberar RAM y abrir juego** | Lo anterior + abre el juego elegido | — |
+| 📊 **Monitor real** | RAM, almacenamiento libre, temperatura, **estado térmico del sistema** y cercanía al límite de calor | — |
+| 💡 **Consejos según tu teléfono** | Detecta calor excesivo, ahorro de batería activo, poca RAM o poco almacenamiento | — |
+| 🔕 **No molestar para jugar** | Solo permite alarmas; devuelve tu modo anterior al apagarlo | Acceso a «No molestar» (lo concedes tú) |
+| 🗑️ **Limpiar caché** | Abre la ventana oficial del sistema | — |
+| 🔗 **Atajos guiados** | Te llevan a Opciones de desarrollador (animaciones), optimización de batería, ajustes de la app del juego y almacenamiento | — |
+| ⬆️ **Actualización dentro de la app** | Busca versiones nuevas en GitHub, las descarga, verifica y las instala | Instalar apps desconocidas (para esta app) |
 
-> **Sin Game Manager, no pasa nada.** La app prueba qué soporta tu teléfono al abrirse y esconde lo que no existe. Todo lo demás funciona igual.
+### ❌ Lo que NO hace (necesitaría ADB o root)
+
+Cambiar la resolución del sistema · poner animaciones a 0 automáticamente · congelar o restringir apps de otras · medir los fps de otro juego · Modo rendimiento de Game Manager · comprimir texturas.
 
 ### 🎯 Expectativas realistas
 
-- En un equipo como el A05 el límite casi siempre es la **GPU**. Bajar la resolución es lo que más fps da.
-- Mejora típica: **entre un 20 % y un 50 %** en los mejores casos; casi nada si el cuello de botella es otro.
-- **No se comprimen texturas de otros juegos.** Android aísla los datos de cada app y, además, volver a comprimirlas en vivo gastaría más CPU, no menos.
-- No toca juegos con anticheat (Fortnite, etc.): solo cambia ajustes **del sistema**.
+- En equipos como un Moto G Stylus 5G o un Galaxy A05 el límite suele ser el **calor y el procesador**, no la RAM.
+- Lo que más ayuda: **liberar RAM antes de jugar, no cargar el teléfono mientras juegas, quitar la funda, tener 8–10 GB libres y no tener el ahorro de batería activo.** La app te avisa de todo eso en vivo.
+- No esperes duplicar los fps. Es un ayudante, no magia.
 
-### 🚀 Instalación
+---
 
-1. Instala **Shizuku** ([Play Store](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) o [GitHub](https://github.com/RikkaApps/Shizuku/releases)) y arráncalo → [guía paso a paso](docs/SHIZUKU.md).
-2. Descarga `app-debug.apk` desde los *artifacts* de la última ejecución en [Actions](../../actions) (aún no hay *Releases*) e instálalo permitiendo "fuentes desconocidas".
-3. Abre **LowEnd Booster**, concede el permiso de Shizuku y pulsa **🎮 Jugar**.
+## 🚀 Instalación
 
-### 🛠️ Compilar desde el código
+1. En el teléfono abre **[Releases](../../releases/latest)** y descarga `LowEnd-Booster-x.y.z.apk`.
+2. Ábrelo. Android pedirá permitir instalar desde el navegador: acéptalo solo para esta instalación.
+3. Listo. **Desde ahora se actualiza sola**: abre la app → *Actualizaciones* → *Buscar actualización* (también avisa al abrir).
+
+> Si instalaste antes una versión de prueba (`app-debug`), **desinstálala una vez**: usa otra firma y Android no deja actualizarla encima.
+
+Cómo funciona el sistema de actualizaciones y su seguridad: [docs/UPDATES.md](docs/UPDATES.md).
+
+## 🛠️ Compilar desde el código
 
 ```bash
-git clone https://github.com/gameshl504/LowEnd-Booster.git
-cd LowEnd-Booster
-
+git clone https://github.com/gameshl504/lowend-Booster.git
+cd lowend-Booster
 ./gradlew assembleDebug
 # APK → app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Requisitos: JDK 17 y Android SDK 35 (o simplemente abre la carpeta en **Android Studio**).
+Requisitos: JDK 17 y Android SDK 35 (o abre la carpeta en **Android Studio**). GitHub Actions también compila cada *push* y deja el APK en *Artifacts*.
 
-### 🗂️ Estructura
+## 🗂️ Estructura
 
 ```
-LowEnd-Booster/
+lowend-Booster/
 ├── app/src/main/java/com/lowend/booster/
-│   ├── shell/   → ejecución de comandos vía Shizuku
-│   ├── core/    → capacidades, ajustes, respaldo, acciones por app
-│   └── ui/      → pantalla Compose y ViewModel
-├── docs/        → Shizuku, seguridad y cómo funciona
-└── .github/     → CI (compila el APK) y plantillas de issues
+│   ├── core/     → monitor, consejos, liberar RAM, No molestar, atajos
+│   ├── update/   → buscar, descargar, verificar e instalar actualizaciones
+│   └── ui/       → pantalla Compose y ViewModel
+├── docs/         → cómo funciona, seguridad, actualizaciones, auditoría
+└── .github/      → CI (debug) y release (APK firmado)
 ```
 
-Más detalle en [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+## ⚠️ Estado del proyecto
 
-### 🛡️ Seguridad
+Prototipo **v0.4**: compila en GitHub Actions, pero **todavía no se ha probado en un teléfono físico**. El detalle de qué es real y qué falta está en [docs/AUDIT.md](docs/AUDIT.md).
 
-Cada ajuste guarda el valor original y se puede deshacer desde la app. Si algo sale mal (por ejemplo, la pantalla quedó rara), lee [docs/SAFETY.md](docs/SAFETY.md): ahí está el comando de rescate.
+## 🗺️ Hoja de ruta
 
-### ⚠️ Estado del proyecto
+- [ ] Registro de sesión de juego (temperatura y estado térmico minuto a minuto) para ver *cuándo* se limita el teléfono
+- [ ] Atajo a «Modo juego» de cada fabricante
+- [ ] Interfaz en inglés
+- [ ] Modo avanzado opcional (activación única) para quien sí pueda usar ADB
 
-Es un **prototipo v0.2**: el código ejecuta comandos reales, pero **todavía no se ha probado en un teléfono físico**. Qué es real y qué es marcador está en [docs/AUDIT.md](docs/AUDIT.md).
+## 🤝 Contribuir · 📄 Licencia
 
-### 🗺️ Hoja de ruta
-
-- [ ] Medidor de fps en vivo
-- [ ] Perfiles automáticos al abrir un juego
-- [ ] Reducir densidad junto con la resolución
-- [ ] Traducción de la interfaz al inglés
-- [ ] Exportar / importar perfiles
+Lee [CONTRIBUTING.md](CONTRIBUTING.md). Licencia [MIT](LICENSE).
 
 ---
 
-## 🇬🇧 English
+### 🇬🇧 English summary
 
-**LowEnd Booster** applies reversible, system-level tweaks to low-end Android phones (2–4 GB RAM) through **Shizuku** — no root needed.
-
-**Features:** disable animations · lower resolution (85/75/60 % with auto-revert) · free RAM · recompile apps (`speed-profile`) · per-game *performance mode* (only if the phone has Game Manager) · restrict background apps · freeze bloatware · remove blur · trim caches · "Restore all" button · live RAM/temperature monitor · one-tap *Play* / *Normal* profiles.
-
-The app **probes what each phone supports** on launch and hides anything unavailable, so it works on basic devices without Game Manager.
-
-**Honest expectations:** gains are typically 20–50 % in GPU-bound games and close to nothing otherwise. It does **not** compress other apps' textures (Android sandboxing makes that impossible without root) and it never touches game files.
-
-**Install:** set up [Shizuku](https://shizuku.rikka.app/) → grab `app-debug.apk` from the latest [Actions](../../actions) run → grant permission → tap **🎮 Jugar**.
-
-**Build:** `./gradlew assembleDebug` (JDK 17, Android SDK 35).
-
----
-
-## 🤝 Contribuir
-
-¡Las ideas y los PRs son bienvenidos! Lee [CONTRIBUTING.md](CONTRIBUTING.md). Si lo pruebas en un modelo distinto, abre un issue con el resultado: ayuda a saber en qué teléfonos funciona.
-
-## 📄 Licencia
-
-[MIT](LICENSE) © LowEnd Booster contributors
-
-<div align="center">
-<sub>Hecho con ☕ para los móviles que merecen una segunda vida.</sub>
-</div>
+LowEnd Booster helps low-end Android phones during gaming **without root, ADB or debugging** (many games block wireless debugging). It frees background RAM, shows real memory / storage / temperature / **thermal-throttling status**, gives live advice, toggles Do-Not-Disturb, links to the right system screens, and **updates itself from GitHub Releases** (SHA-256 checked, installed through Android's PackageInstaller; Android itself enforces the matching signature). It cannot change resolution/animations or measure other apps' fps — that needs ADB. Install the APK from [Releases](../../releases/latest).

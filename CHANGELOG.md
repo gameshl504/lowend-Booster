@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0] - 2026-12-23
+### Cambiado (importante)
+- **Se elimina Shizuku y todo lo que necesitaba ADB / depuración inalámbrica.** Muchos juegos bloquean la depuración, así que esta versión usa solo permisos normales de Android.
+- Ya no cambia la resolución, no quita animaciones por sí sola, no congela apps ni mide fps de otros juegos (Android lo reserva a ADB).
+### Añadido
+- **Actualización dentro de la app**: busca versiones en GitHub Releases, descarga, verifica el SHA-256 e instala con el instalador del sistema.
+- **Monitor real**: RAM, almacenamiento, temperatura, estado térmico y cercanía al límite de calor.
+- **Consejos en vivo** según el estado del teléfono (calor, ahorro de batería, poca RAM, poco almacenamiento).
+- **Liberar RAM** con `killBackgroundProcesses`, mostrando la RAM libre antes y después.
+- **No molestar para jugar** (solo alarmas) con restauración del modo anterior.
+- Atajos guiados: animaciones (Opciones de desarrollador), optimización de batería, ajustes de la app y almacenamiento.
+- Firma de release estable para que las actualizaciones se instalen encima de la versión anterior.
+
 ## [0.3.0] - 2026-12-22
 ### Añadido
 - **Medidor de fps** (`PerfMeter`): graba 60 s desde el shell de Shizuku (sobrevive si Android congela la app) y calcula fps promedio, fps del 1 % peor y tirones. Etiqueta cada medición como *con ajustes* / *sin ajustes* para comparar.
