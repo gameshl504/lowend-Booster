@@ -1,4 +1,4 @@
-# Auditoría del prototipo (v0.1.0)
+# Auditoría del prototipo (v0.2.0)
 
 Estado honesto de lo que es real, lo que no se ha probado y lo que es solo un marcador.
 
@@ -39,7 +39,6 @@ No hay *stubs* ni simulaciones: todo lo que la UI dispara ejecuta un comando rea
 
 ### Marcadores y cosas que **no** existen todavía
 
-- `TU-USUARIO` en el README (badges y enlaces): hay que reemplazarlo.
 - Enlace a *Releases*: no hay ninguna release publicada aún.
 - Sin capturas de pantalla.
 - Icono: un rayo vectorial simple, sin diseño final.

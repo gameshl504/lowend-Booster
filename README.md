@@ -6,7 +6,7 @@
 
 *More performance for low-end Android phones — no root, powered by Shizuku.*
 
-[![Build](https://img.shields.io/github/actions/workflow/status/TU-USUARIO/LowEnd-Booster/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](../../actions)
+[![Build](https://img.shields.io/github/actions/workflow/status/gameshl504/LowEnd-Booster/build.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=build)](../../actions)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#-compatibilidad)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
@@ -59,7 +59,7 @@ Una app pensada para teléfonos como el **Samsung Galaxy A05** (2–4 GB de RAM,
 ### 🛠️ Compilar desde el código
 
 ```bash
-git clone https://github.com/TU-USUARIO/LowEnd-Booster.git
+git clone https://github.com/gameshl504/LowEnd-Booster.git
 cd LowEnd-Booster
 
 ./gradlew assembleDebug
@@ -88,7 +88,7 @@ Cada ajuste guarda el valor original y se puede deshacer desde la app. Si algo s
 
 ### ⚠️ Estado del proyecto
 
-Es un **prototipo v0.1**: el código ejecuta comandos reales, pero **todavía no se ha probado en un teléfono físico**. Qué es real y qué es marcador está en [docs/AUDIT.md](docs/AUDIT.md). Antes de publicar, reemplaza `TU-USUARIO` en este README por tu usuario de GitHub.
+Es un **prototipo v0.2**: el código ejecuta comandos reales, pero **todavía no se ha probado en un teléfono físico**. Qué es real y qué es marcador está en [docs/AUDIT.md](docs/AUDIT.md).
 
 ### 🗺️ Hoja de ruta
 
