@@ -4,13 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,19 +36,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import com.lowend.booster.core.AppInfo
-import com.lowend.booster.core.PerApp
-import com.lowend.booster.core.Tweak
-import com.lowend.booster.core.Tweaks
-import com.lowend.booster.shell.ShizukuShell
-
-private enum class Picker { NONE, GAME, FREEZE, RESTRICT }
+import com.lowend.booster.core.Shortcuts
+import com.lowend.booster.core.Snapshot
+import com.lowend.booster.core.SystemInfo
+import com.lowend.booster.core.Tip
 
 @Composable
 fun MainScreen(vm: BoosterViewModel) {
     val s by vm.ui.collectAsState()
-    var picker by remember { mutableStateOf(Picker.NONE) }
+    var picking by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -55,62 +53,50 @@ fun MainScreen(vm: BoosterViewModel) {
             .background(Bg)
             .statusBarsPadding()
             .navigationBarsPadding(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Text("⚡ LowEnd Booster", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Accent)
-            Text("Más rendimiento para móviles de gama baja", color = Muted, fontSize = 13.sp)
+            Text("Versión ${s.version} · sin root, sin ADB, sin Shizuku", color = Muted, fontSize = 12.sp)
         }
 
-        item { StatusCard(s, onRequest = vm::requestPermission, onRefresh = vm::refresh) }
-        item { MonitorCard(s) }
-
-        if (s.ready) {
-            item { ProfilesCard(s, vm) }
-            item { SectionTitle("Ajustes del sistema") }
-            items(Tweaks.all.filter { it.supported(s.caps!!) }) { t ->
-                TweakRow(t, s.active, s.busy != null, s.resScale, vm)
-            }
-            item { SectionTitle("Un juego en concreto") }
-            item { GameCard(s, vm, onPick = { picker = Picker.GAME }) }
-            item { SectionTitle("Restringir en segundo plano (recomendado)") }
-            item { RestrictCard(s, vm, onPick = { picker = Picker.RESTRICT }) }
-            item { SectionTitle("Congelar bloatware (más agresivo)") }
-            item { FreezeCard(s, vm, onPick = { picker = Picker.FREEZE }) }
+        if (s.updateInfo != null) {
+            item { UpdateBanner(s, vm) }
         }
+
+        item { MonitorCard(s.snap) }
+        item { TipsCard(s.tips) }
+
+        item { SectionTitle("Acciones rápidas") }
+        item { ActionsCard(s, vm) }
+
+        item { SectionTitle("Tu juego") }
+        item { GameCard(s, vm, onPick = { picking = true }) }
+
+        item { SectionTitle("Atajos del sistema") }
+        item { ShortcutsCard(vm) }
+
+        item { SectionTitle("Actualizaciones") }
+        item { UpdatesCard(s, vm) }
 
         item { LogCard(s.log, s.busy) }
-        item { Text("Los cambios son reversibles. Más info en docs/SAFETY.md", color = Muted, fontSize = 11.sp) }
-    }
-
-    s.guardSeconds?.let { sec ->
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("¿Se ve bien la pantalla?") },
-            text = { Text("Si no confirmas, la resolución original vuelve sola en $sec s.") },
-            confirmButton = { Button(onClick = vm::confirmResolution) { Text("Mantener") } },
-            dismissButton = { TextButton(onClick = vm::cancelResolution) { Text("Revertir") } }
-        )
-    }
-
-    if (picker != Picker.NONE) {
-        val list = when (picker) {
-            Picker.FREEZE -> s.apps.filter { PerApp.canFreeze(it) && it.pkg !in s.frozen }
-            Picker.RESTRICT -> s.apps.filter { PerApp.canFreeze(it) && it.pkg !in s.restricted }
-            else -> s.apps
+        item {
+            Text(
+                "Esta versión no cambia resolución ni animaciones (Android lo bloquea sin ADB). " +
+                    "Más detalle en docs/HOW_IT_WORKS.md",
+                color = Muted, fontSize = 11.sp
+            )
         }
+    }
+
+    if (picking) {
         AppPicker(
-            apps = list,
-            onDismiss = { picker = Picker.NONE },
+            apps = s.apps,
+            onDismiss = { picking = false },
             onPick = { app ->
-                when (picker) {
-                    Picker.GAME -> vm.pickGame(app)
-                    Picker.FREEZE -> vm.freeze(app.pkg)
-                    Picker.RESTRICT -> vm.restrict(app.pkg)
-                    Picker.NONE -> Unit
-                }
-                picker = Picker.NONE
+                vm.pickGame(app)
+                picking = false
             }
         )
     }
@@ -131,57 +117,53 @@ private fun SectionTitle(text: String) =
     Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
 
 @Composable
-private fun StatusCard(s: UiState, onRequest: () -> Unit, onRefresh: () -> Unit) = Panel {
-    when (s.shizuku) {
-        ShizukuShell.State.NOT_RUNNING -> {
-            Text("Shizuku no está activo", color = Bad, fontWeight = FontWeight.Bold)
+private fun StatRow(label: String, value: String, color: Color = Color.Unspecified) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontSize = 13.sp)
+        Text(value, color = color, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun UpdateBanner(s: UiState, vm: BoosterViewModel) = Panel {
+    val info = s.updateInfo
+    if (info != null) {
+        Text("⬆ Versión ${info.version} disponible", color = Accent, fontWeight = FontWeight.Bold)
+        if (info.notes.isNotBlank()) {
             Text(
-                "Instala Shizuku y arráncalo (depuración inalámbrica o ADB). Guía en docs/SHIZUKU.md.",
-                color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp)
+                info.notes.take(400), color = Muted, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp)
             )
-            OutlinedButton(onClick = onRefresh) { Text("Reintentar") }
         }
-        ShizukuShell.State.NO_PERMISSION -> {
-            Text("Falta el permiso de Shizuku", color = Warn, fontWeight = FontWeight.Bold)
-            Button(
-                onClick = onRequest,
-                modifier = Modifier.padding(top = 8.dp)
-            ) { Text("Conceder permiso") }
-        }
-        ShizukuShell.State.READY -> {
-            Text("Shizuku listo ✔", color = Accent, fontWeight = FontWeight.Bold)
-            val c = s.caps
-            if (c != null) {
-                Text(
-                    "Android ${androidName(c.sdk)} · Game Manager: ${if (c.gameManager) "sí" else "no (se omite)"}" +
-                        " · Resolución: ${if (c.windowSize) "sí" else "no"}",
-                    color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)
-                )
-            }
+        Button(
+            onClick = vm::installUpdate, enabled = s.busy == null,
+            modifier = Modifier.padding(top = 10.dp)
+        ) { Text("Descargar e instalar") }
+        val pct = s.downloadPct
+        if (pct != null) {
+            LinearProgressIndicator(
+                progress = { pct / 100f }, color = Accent, trackColor = Bg,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp)
+                    .height(8.dp)
+            )
+            Text("$pct %", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
-private fun androidName(sdk: Int) = when {
-    sdk >= 35 -> "15"
-    sdk == 34 -> "14"
-    sdk == 33 -> "13"
-    sdk == 32 -> "12L"
-    sdk == 31 -> "12"
-    sdk == 30 -> "11"
-    sdk == 29 -> "10"
-    sdk == 28 -> "9"
-    sdk == 27 -> "8.1"
-    sdk == 26 -> "8.0"
-    else -> "(API $sdk)"
-}
-
 @Composable
-private fun MonitorCard(s: UiState) = Panel {
-    val pct = if (s.ramTotalMb > 0) s.ramUsedMb.toFloat() / s.ramTotalMb else 0f
+private fun MonitorCard(n: Snapshot) = Panel {
+    val pct = if (n.ramTotalMb > 0) n.ramUsedMb.toFloat() / n.ramTotalMb else 0f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("RAM", fontWeight = FontWeight.SemiBold)
-        Text("${s.ramUsedMb} / ${s.ramTotalMb} MB", fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+        Text("${n.ramUsedMb} / ${n.ramTotalMb} MB", fontFamily = FontFamily.Monospace, fontSize = 13.sp)
     }
     LinearProgressIndicator(
         progress = { pct },
@@ -189,177 +171,148 @@ private fun MonitorCard(s: UiState) = Panel {
         trackColor = Bg,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(top = 8.dp)
             .height(8.dp)
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Temperatura (batería)", fontWeight = FontWeight.SemiBold)
+    StatRow(
+        "Almacenamiento libre", "%.1f GB".format(n.storageFreeGb),
+        if (n.storageFreeGb < 8f) Warn else Color.Unspecified
+    )
+    StatRow(
+        "Temperatura (batería)", "%.1f °C".format(n.tempC),
+        if (n.tempC >= 42f) Bad else if (n.tempC >= 38f) Warn else Color.Unspecified
+    )
+    StatRow(
+        "Estado térmico", SystemInfo.thermalName(n.thermalStatus),
+        if (n.thermalStatus >= 3) Bad else if (n.thermalStatus >= 2) Warn else Color.Unspecified
+    )
+    val head = n.thermalHeadroom
+    if (head != null) {
+        StatRow(
+            "Cercanía al límite de calor", "%.0f %%".format(head * 100f),
+            if (head >= 0.95f) Bad else if (head >= 0.8f) Warn else Color.Unspecified
+        )
+    }
+    StatRow(
+        "Ahorro de batería", if (n.powerSave) "Activado" else "Apagado",
+        if (n.powerSave) Warn else Color.Unspecified
+    )
+}
+
+@Composable
+private fun TipsCard(tips: List<Tip>) = Panel {
+    Text("Consejos para ahora", fontWeight = FontWeight.SemiBold)
+    for (t in tips) {
         Text(
-            "%.1f °C".format(s.tempC),
-            fontFamily = FontFamily.Monospace, fontSize = 13.sp,
-            color = if (s.tempC >= 42f) Bad else if (s.tempC >= 38f) Warn else Color.Unspecified
+            "• ${t.text}", fontSize = 13.sp,
+            color = if (t.important) Warn else Color.Unspecified,
+            modifier = Modifier.padding(top = 6.dp)
         )
     }
 }
 
 @Composable
-private fun ProfilesCard(s: UiState, vm: BoosterViewModel) = Panel {
-    Text("Perfiles", fontWeight = FontWeight.SemiBold)
-    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(
-            onClick = vm::playProfile, enabled = s.busy == null,
-            modifier = Modifier.weight(1f)
-        ) { Text("🎮 Jugar") }
-        OutlinedButton(
-            onClick = vm::normalProfile, enabled = s.busy == null,
-            modifier = Modifier.weight(1f)
-        ) { Text("Normal") }
-    }
+private fun ActionsCard(s: UiState, vm: BoosterViewModel) = Panel {
+    Button(
+        onClick = vm::freeRam, enabled = s.busy == null,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("🧹 Liberar RAM") }
     Text(
-        "Jugar aplica todo lo compatible con tu teléfono. Normal lo deshace.",
-        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
+        "Cierra apps que están en segundo plano. Nunca la que estás usando ni música o llamadas.",
+        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
     )
-    TextButton(onClick = vm::restoreAll, enabled = s.busy == null) {
-        Text("↩ Restaurar todo (deshace absolutamente todo)")
-    }
-}
 
-@Composable
-private fun TweakRow(
-    t: Tweak, active: Set<String>, busy: Boolean, resScale: Float, vm: BoosterViewModel
-) = Panel {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(Modifier.weight(1f)) {
-            Text(t.title, fontWeight = FontWeight.SemiBold)
-            Text(t.description, color = Muted, fontSize = 12.sp)
-        }
-        if (t.oneShot) {
-            Button(
-                onClick = { vm.runOnce(t) }, enabled = !busy,
-                modifier = Modifier.padding(start = 12.dp)
-            ) { Text("Ejecutar") }
-        } else {
-            Switch(
-                checked = t.id in active,
-                onCheckedChange = { vm.setTweak(t, it) },
-                enabled = !busy,
-                modifier = Modifier.padding(start = 12.dp)
+            Text("No molestar mientras juegas", fontWeight = FontWeight.SemiBold)
+            Text(
+                if (s.dndGranted) "Solo suenan las alarmas. Evita avisos que interrumpen la partida."
+                else "Necesita un permiso especial: al activarlo te llevo a Ajustes.",
+                color = Muted, fontSize = 12.sp
             )
         }
-    }
-    if (t.id == "resolution") {
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (v in listOf(0.85f, 0.75f, 0.6f)) {
-                val label = "${(v * 100).roundToInt()} %"
-                if (kotlin.math.abs(resScale - v) < 0.01f) {
-                    Button(onClick = {}, enabled = !busy) { Text(label) }
-                } else {
-                    OutlinedButton(onClick = { vm.setResScale(v) }, enabled = !busy) { Text(label) }
-                }
-            }
-        }
-        Text(
-            "85 % suave · 75 % equilibrado · 60 % fuerte. Se pide confirmar y se revierte solo si no respondes.",
-            color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
+        Switch(
+            checked = s.dnd, onCheckedChange = { vm.setDnd(it) },
+            modifier = Modifier.padding(start = 12.dp)
         )
     }
+
+    OutlinedButton(onClick = vm::openCacheDialog, modifier = Modifier.padding(top = 16.dp)) {
+        Text("Limpiar caché (ventana del sistema)")
+    }
+    Text(
+        "Hazlo de vez en cuando, no justo antes de jugar: los juegos tienen que volver a preparar sus shaders y la primera partida da más tirones.",
+        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 @Composable
 private fun GameCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Panel {
     val g = s.game
     if (g == null) {
-        Text("Elige el juego que quieres optimizar y medir.", color = Muted, fontSize = 13.sp)
-        OutlinedButton(onClick = onPick, modifier = Modifier.padding(top = 8.dp)) { Text("Elegir app") }
+        Text("Elige el juego que quieres optimizar.", color = Muted, fontSize = 13.sp)
+        OutlinedButton(onClick = onPick, modifier = Modifier.padding(top = 8.dp)) { Text("Elegir juego") }
     } else {
         Text(g.label, fontWeight = FontWeight.Bold)
         Text(g.pkg, color = Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-
         Button(
-            onClick = { vm.launchGame(g.pkg) }, enabled = s.busy == null,
-            modifier = Modifier.padding(top = 10.dp)
+            onClick = vm::launchGame, enabled = s.busy == null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
         ) { Text("▶ Liberar RAM y abrir") }
-
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (s.caps?.packageCompile == true) {
-                OutlinedButton(onClick = { vm.compile(g.pkg) }, enabled = s.busy == null) { Text("Compilar") }
-            }
-            if (s.caps?.gameManager == true) {
-                OutlinedButton(onClick = { vm.gameMode(g.pkg) }, enabled = s.busy == null) { Text("Modo rend.") }
-                if (g.pkg in s.tuned) {
-                    OutlinedButton(onClick = { vm.gameReset(g.pkg) }, enabled = s.busy == null) { Text("Restaurar") }
-                }
-            }
-        }
-        if (s.caps?.gameManager != true) {
-            Text(
-                "Tu teléfono no tiene Game Manager: solo se ofrece la compilación.",
-                color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        Text("Medidor de fps", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
-        Text(
-            "Pulsa Medir, abre el juego y juega 60 s. Repite con y sin ajustes para comparar.",
-            color = Muted, fontSize = 12.sp
-        )
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.startMeasure(g.pkg) }, enabled = s.busy == null) { Text("Medir 60 s") }
-            OutlinedButton(onClick = vm::showMeasure, enabled = s.busy == null) { Text("Ver resultado") }
-        }
-        s.perfNote?.let {
-            Text(it, color = Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        }
-        for (line in s.perfResults.take(4)) {
-            Text(
-                line, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-        TextButton(onClick = onPick) { Text("Cambiar app") }
+        OutlinedButton(
+            onClick = { vm.open(Shortcuts.appDetails(g.pkg)) },
+            modifier = Modifier.padding(top = 8.dp)
+        ) { Text("Ajustes de esta app (batería, fondo, permisos)") }
+        TextButton(onClick = onPick) { Text("Cambiar juego") }
     }
 }
 
 @Composable
-private fun RestrictCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Panel {
+private fun ShortcutsCard(vm: BoosterViewModel) = Panel {
     Text(
-        "La app sigue instalada y se abre normal, pero deja de correr y despertarse en segundo plano. Es la forma más segura de ahorrar RAM.",
+        "Lo que Android no deja cambiar a una app, se hace en 2 toques desde estas pantallas:",
         color = Muted, fontSize = 12.sp
     )
-    OutlinedButton(onClick = onPick, enabled = s.busy == null, modifier = Modifier.padding(top = 8.dp)) {
-        Text("Restringir una app")
-    }
-    for (pkg in s.restricted.sorted()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(pkg, Modifier.weight(1f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            TextButton(onClick = { vm.allow(pkg) }, enabled = s.busy == null) { Text("Permitir") }
-        }
-    }
+    OutlinedButton(
+        onClick = { vm.open(Shortcuts.developerOptions()) },
+        modifier = Modifier.padding(top = 8.dp)
+    ) { Text("Animaciones (Opciones de desarrollador)") }
+    Text(
+        "Pon las 3 escalas de animación en 0,5x o desactivadas. Solo hace falta tener activas las Opciones de desarrollador; no la depuración.",
+        color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)
+    )
+    OutlinedButton(
+        onClick = { vm.open(Shortcuts.batteryOptimization()) },
+        modifier = Modifier.padding(top = 8.dp)
+    ) { Text("Optimización de batería") }
+    OutlinedButton(
+        onClick = { vm.open(Shortcuts.storage()) },
+        modifier = Modifier.padding(top = 8.dp)
+    ) { Text("Almacenamiento") }
 }
 
 @Composable
-private fun FreezeCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Panel {
-    Text(
-        "Congelar desactiva una app sin desinstalarla: no gasta RAM ni batería. Se puede reactivar.",
-        color = Muted, fontSize = 12.sp
-    )
-    OutlinedButton(onClick = onPick, enabled = s.busy == null, modifier = Modifier.padding(top = 8.dp)) {
-        Text("Congelar una app")
+private fun UpdatesCard(s: UiState, vm: BoosterViewModel) = Panel {
+    Text("Versión instalada: ${s.version}", fontSize = 13.sp)
+    val text = s.updateText
+    if (text != null) {
+        Text(text, color = Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
-    for (pkg in s.frozen.sorted()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(pkg, Modifier.weight(1f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            TextButton(onClick = { vm.unfreeze(pkg) }, enabled = s.busy == null) { Text("Reactivar") }
+    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = { vm.checkUpdate() },
+            enabled = !s.checking && s.busy == null
+        ) { Text(if (s.checking) "Buscando…" else "Buscar actualización") }
+        val info = s.updateInfo
+        if (info != null) {
+            Button(onClick = vm::installUpdate, enabled = s.busy == null) { Text("Instalar ${info.version}") }
         }
     }
 }
@@ -391,7 +344,7 @@ private fun AppPicker(apps: List<AppInfo>, onDismiss: () -> Unit, onPick: (AppIn
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
-        title = { Text("Elegir app") },
+        title = { Text("Elegir juego") },
         text = {
             Column {
                 OutlinedTextField(
