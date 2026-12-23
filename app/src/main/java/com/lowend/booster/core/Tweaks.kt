@@ -68,20 +68,60 @@ object AnimationsTweak : Tweak(
  */
 object ResolutionTweak : Tweak(
     id = "resolution",
-    title = "Resolución al 75 %",
-    description = "Menos píxeles = más fps en GPUs débiles. La interfaz se ve un poco más grande."
+    title = "Bajar resolución",
+    description = "Menos píxeles = más fps en GPUs débiles. Elige el nivel abajo; se pide confirmar y si no, se revierte solo."
 ) {
     override fun supported(c: Capabilities) =
         c.windowSize && c.physicalWidth != null && c.physicalHeight != null
 
     override suspend fun apply(c: Capabilities, store: Store): ShellResult {
-        val w = (c.physicalWidth!! * 0.75).toInt() / 2 * 2
-        val h = (c.physicalHeight!! * 0.75).toInt() / 2 * 2
+        val scale = store.resScale()
+        val w = (c.physicalWidth!! * scale).toInt() / 2 * 2
+        val h = (c.physicalHeight!! * scale).toInt() / 2 * 2
         return ShizukuShell.exec("wm size ${w}x$h")
     }
 
     override suspend fun revert(c: Capabilities, store: Store) =
         ShizukuShell.exec("wm size reset")
+}
+
+/** Quita el desenfoque de ventanas (Android 12+): ahorra trabajo de GPU en cada frame. */
+object DisableBlurTweak : Tweak(
+    id = "blur",
+    title = "Quitar desenfoques",
+    description = "Desactiva el blur de ventanas y paneles. Menos carga de GPU (Android 12+)."
+) {
+    override fun supported(c: Capabilities) = c.sdk >= 31
+
+    override suspend fun apply(c: Capabilities, store: Store): ShellResult {
+        if (store.getString("blur_orig") == null) {
+            store.putString("blur_orig", ShizukuShell.exec("settings get global disable_window_blurs").out.ifBlank { "null" })
+        }
+        return ShizukuShell.exec("settings put global disable_window_blurs 1")
+    }
+
+    override suspend fun revert(c: Capabilities, store: Store): ShellResult {
+        val original = store.getString("blur_orig") ?: "null"
+        val r = if (original == "null") {
+            ShizukuShell.exec("settings delete global disable_window_blurs")
+        } else {
+            ShizukuShell.exec("settings put global disable_window_blurs $original")
+        }
+        if (r.ok) store.remove("blur_orig")
+        return r
+    }
+}
+
+/** Borra la caché de todas las apps para recuperar almacenamiento (sin tocar datos). */
+object TrimCachesTweak : Tweak(
+    id = "trim_caches",
+    title = "Limpiar caché",
+    description = "Libera almacenamiento borrando solo cachés. No borra datos ni sesiones.",
+    oneShot = true
+) {
+    override fun supported(c: Capabilities) = true
+    override suspend fun apply(c: Capabilities, store: Store) =
+        ShizukuShell.exec("pm trim-caches 999999999999")
 }
 
 /** Cierra procesos en caché para liberar RAM antes de jugar. */
@@ -108,6 +148,9 @@ object CompileAllTweak : Tweak(
 }
 
 object Tweaks {
-    val all: List<Tweak> = listOf(AnimationsTweak, ResolutionTweak, KillBackgroundTweak, CompileAllTweak)
+    val all: List<Tweak> = listOf(
+        AnimationsTweak, DisableBlurTweak, ResolutionTweak,
+        KillBackgroundTweak, TrimCachesTweak, CompileAllTweak
+    )
     val toggles: List<Tweak> get() = all.filter { !it.oneShot }
 }

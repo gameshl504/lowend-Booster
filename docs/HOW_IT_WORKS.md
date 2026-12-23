@@ -32,7 +32,10 @@ Con eso cada ajuste decide con `supported(caps)` si se muestra. **En un teléfon
 | Ajuste | Comando |
 |---|---|
 | Animaciones | `settings put global window_animation_scale 0.0` (y las otras dos) |
-| Resolución | `wm size 540x1200` / `wm size reset` |
+| Resolución | `wm size 540x1200` / `wm size reset` (con `ResolutionGuard`: reversión programada en el shell) |
+| Quitar desenfoques | `settings put global disable_window_blurs 1` |
+| Limpiar caché | `pm trim-caches <tamaño>` |
+| Restringir fondo | `cmd appops set <paquete> RUN_IN_BACKGROUND ignore` / `default` |
 | Liberar RAM | `am kill-all` |
 | Recompilar todo | `cmd package compile -m speed-profile -a` |
 | Recompilar un juego | `cmd package compile -m speed-profile -f <paquete>` |

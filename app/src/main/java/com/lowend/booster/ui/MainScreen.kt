@@ -35,13 +35,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.lowend.booster.core.AppInfo
 import com.lowend.booster.core.PerApp
 import com.lowend.booster.core.Tweak
 import com.lowend.booster.core.Tweaks
 import com.lowend.booster.shell.ShizukuShell
 
-private enum class Picker { NONE, GAME, FREEZE }
+private enum class Picker { NONE, GAME, FREEZE, RESTRICT }
 
 @Composable
 fun MainScreen(vm: BoosterViewModel) {
@@ -69,11 +70,13 @@ fun MainScreen(vm: BoosterViewModel) {
             item { ProfilesCard(s, vm) }
             item { SectionTitle("Ajustes del sistema") }
             items(Tweaks.all.filter { it.supported(s.caps!!) }) { t ->
-                TweakRow(t, s.active, s.busy != null, vm)
+                TweakRow(t, s.active, s.busy != null, s.resScale, vm)
             }
             item { SectionTitle("Un juego en concreto") }
             item { GameCard(s, vm, onPick = { picker = Picker.GAME }) }
-            item { SectionTitle("Congelar bloatware") }
+            item { SectionTitle("Restringir en segundo plano (recomendado)") }
+            item { RestrictCard(s, vm, onPick = { picker = Picker.RESTRICT }) }
+            item { SectionTitle("Congelar bloatware (más agresivo)") }
             item { FreezeCard(s, vm, onPick = { picker = Picker.FREEZE }) }
         }
 
@@ -81,13 +84,32 @@ fun MainScreen(vm: BoosterViewModel) {
         item { Text("Los cambios son reversibles. Más info en docs/SAFETY.md", color = Muted, fontSize = 11.sp) }
     }
 
+    s.guardSeconds?.let { sec ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("¿Se ve bien la pantalla?") },
+            text = { Text("Si no confirmas, la resolución original vuelve sola en $sec s.") },
+            confirmButton = { Button(onClick = vm::confirmResolution) { Text("Mantener") } },
+            dismissButton = { TextButton(onClick = vm::cancelResolution) { Text("Revertir") } }
+        )
+    }
+
     if (picker != Picker.NONE) {
-        val list = if (picker == Picker.FREEZE) s.apps.filter { PerApp.canFreeze(it) && it.pkg !in s.frozen } else s.apps
+        val list = when (picker) {
+            Picker.FREEZE -> s.apps.filter { PerApp.canFreeze(it) && it.pkg !in s.frozen }
+            Picker.RESTRICT -> s.apps.filter { PerApp.canFreeze(it) && it.pkg !in s.restricted }
+            else -> s.apps
+        }
         AppPicker(
             apps = list,
             onDismiss = { picker = Picker.NONE },
             onPick = { app ->
-                if (picker == Picker.GAME) vm.pickGame(app) else vm.freeze(app.pkg)
+                when (picker) {
+                    Picker.GAME -> vm.pickGame(app)
+                    Picker.FREEZE -> vm.freeze(app.pkg)
+                    Picker.RESTRICT -> vm.restrict(app.pkg)
+                    Picker.NONE -> Unit
+                }
                 picker = Picker.NONE
             }
         )
@@ -197,10 +219,15 @@ private fun ProfilesCard(s: UiState, vm: BoosterViewModel) = Panel {
         "Jugar aplica todo lo compatible con tu teléfono. Normal lo deshace.",
         color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
     )
+    TextButton(onClick = vm::restoreAll, enabled = s.busy == null) {
+        Text("↩ Restaurar todo (deshace absolutamente todo)")
+    }
 }
 
 @Composable
-private fun TweakRow(t: Tweak, active: Set<String>, busy: Boolean, vm: BoosterViewModel) = Panel {
+private fun TweakRow(
+    t: Tweak, active: Set<String>, busy: Boolean, resScale: Float, vm: BoosterViewModel
+) = Panel {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(t.title, fontWeight = FontWeight.SemiBold)
@@ -219,6 +246,22 @@ private fun TweakRow(t: Tweak, active: Set<String>, busy: Boolean, vm: BoosterVi
                 modifier = Modifier.padding(start = 12.dp)
             )
         }
+    }
+    if (t.id == "resolution") {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (v in listOf(0.85f, 0.75f, 0.6f)) {
+                val label = "${(v * 100).roundToInt()} %"
+                if (kotlin.math.abs(resScale - v) < 0.01f) {
+                    Button(onClick = {}, enabled = !busy) { Text(label) }
+                } else {
+                    OutlinedButton(onClick = { vm.setResScale(v) }, enabled = !busy) { Text(label) }
+                }
+            }
+        }
+        Text(
+            "85 % suave · 75 % equilibrado · 60 % fuerte. Se pide confirmar y se revierte solo si no respondes.",
+            color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 
@@ -249,6 +292,28 @@ private fun GameCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Pan
             )
         }
         TextButton(onClick = onPick) { Text("Cambiar app") }
+    }
+}
+
+@Composable
+private fun RestrictCard(s: UiState, vm: BoosterViewModel, onPick: () -> Unit) = Panel {
+    Text(
+        "La app sigue instalada y se abre normal, pero deja de correr y despertarse en segundo plano. Es la forma más segura de ahorrar RAM.",
+        color = Muted, fontSize = 12.sp
+    )
+    OutlinedButton(onClick = onPick, enabled = s.busy == null, modifier = Modifier.padding(top = 8.dp)) {
+        Text("Restringir una app")
+    }
+    for (pkg in s.restricted.sorted()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(pkg, Modifier.weight(1f), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            TextButton(onClick = { vm.allow(pkg) }, enabled = s.busy == null) { Text("Permitir") }
+        }
     }
 }
 

@@ -8,6 +8,12 @@ Cada ajuste de LowEnd Booster es reversible. La app guarda el valor original ant
 - En *Congelar bloatware* pulsa **Reactivar** en cada app congelada.
 - En *Un juego en concreto* pulsa **Restaurar** para quitar el modo rendimiento.
 
+## Salvaguardas incluidas
+
+- **Resolución con confirmación:** al bajarla aparece "¿Se ve bien la pantalla?" con cuenta atrás de 15 s. Si no pulsas *Mantener*, vuelve sola. Además, se programa un `wm size reset` **dentro del shell de Shizuku** a los 20 s, así que funciona aunque Android cierre la app por falta de RAM.
+- **Restaurar todo:** un botón que revierte resolución, animaciones, desenfoques, apps congeladas, restricciones de fondo y modos de juego.
+- **Restringir antes que congelar:** restringir el fondo no desactiva la app, por eso es la opción recomendada.
+
 ## Si algo sale mal: comandos de rescate
 
 Se ejecutan con ADB (PC) o desde la app de Shizuku/terminal con permisos de shell.
@@ -23,6 +29,12 @@ adb shell settings put global animator_duration_scale 1.0
 
 # Reactivar una app congelada
 adb shell pm enable --user 0 nombre.del.paquete
+
+# Desenfoques
+adb shell settings delete global disable_window_blurs
+
+# Permitir de nuevo el fondo de una app restringida
+adb shell cmd appops set nombre.del.paquete RUN_IN_BACKGROUND default
 
 # Quitar el modo rendimiento de un juego
 adb shell cmd game reset nombre.del.paquete

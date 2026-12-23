@@ -30,6 +30,11 @@ No hay *stubs* ni simulaciones: todo lo que la UI dispara ejecuta un comando rea
 | `PerApp.freeze/unfreeze` | `pm disable-user --user 0` / `pm enable --user 0` | ❌ |
 | `PerApp.gamePerformanceMode/gameReset` | `cmd game mode performance` / `cmd game reset` | ❌ |
 | `PerApp.compile` | `cmd package compile -m speed-profile -f` | ❌ |
+| `DisableBlurTweak` | `settings put/delete global disable_window_blurs` | ❌ |
+| `TrimCachesTweak` | `pm trim-caches` | ❌ |
+| `PerApp.restrictBackground/allowBackground` | `cmd appops set … RUN_IN_BACKGROUND` | ❌ |
+| `ResolutionGuard` | `sh` en segundo plano con `sleep` + `wm size reset` | ❌ |
+| `BoosterViewModel.restoreAll` | Revierte todo lo anterior | ❌ |
 | `BoosterViewModel.sampleMonitor` | `ActivityManager.MemoryInfo`, intent de batería | ❌ |
 
 ### Marcadores y cosas que **no** existen todavía

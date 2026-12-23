@@ -11,17 +11,20 @@ import androidx.lifecycle.viewModelScope
 import com.lowend.booster.core.AppInfo
 import com.lowend.booster.core.Capabilities
 import com.lowend.booster.core.PerApp
+import com.lowend.booster.core.ResolutionGuard
 import com.lowend.booster.core.Store
 import com.lowend.booster.core.Tweak
 import com.lowend.booster.core.Tweaks
 import com.lowend.booster.shell.ShellResult
 import com.lowend.booster.shell.ShizukuShell
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import rikka.shizuku.Shizuku
 
 data class UiState(
@@ -30,6 +33,9 @@ data class UiState(
     val active: Set<String> = emptySet(),
     val frozen: Set<String> = emptySet(),
     val tuned: Set<String> = emptySet(),
+    val restricted: Set<String> = emptySet(),
+    val resScale: Float = 0.75f,
+    val guardSeconds: Int? = null,
     val ramUsedMb: Int = 0,
     val ramTotalMb: Int = 0,
     val tempC: Float = 0f,
@@ -45,7 +51,10 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val store = Store(app)
     private val _ui = MutableStateFlow(
-        UiState(active = store.active(), frozen = store.frozen(), tuned = store.tuned())
+        UiState(
+            active = store.active(), frozen = store.frozen(), tuned = store.tuned(),
+            restricted = store.restricted(), resScale = store.resScale()
+        )
     )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
@@ -127,6 +136,9 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
             _ui.update { it.copy(active = store.active()) }
         }
         report(if (on) t.title else "${t.title} (revertido)", r)
+        if (t.id == "resolution") {
+            if (on && r.ok) startGuard() else if (!on) stopGuard()
+        }
     }
 
     fun runOnce(t: Tweak) = task(t.title) {
@@ -137,18 +149,22 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Perfil "Jugar": aplica todo lo que este teléfono soporte. */
     fun playProfile() = task("Perfil Jugar") {
         val caps = _ui.value.caps ?: return@task
+        var resolutionChanged = false
         for (t in Tweaks.all.filter { it.supported(caps) && it.id != "compile_all" }) {
             if (!t.oneShot && t.id in store.active()) continue
             val r = t.apply(caps, store)
             if (r.ok && !t.oneShot) store.setActive(t.id, true)
+            if (r.ok && t.id == "resolution") resolutionChanged = true
             report(t.title, r)
         }
         _ui.update { it.copy(active = store.active()) }
+        if (resolutionChanged) startGuard()
     }
 
     /** Perfil "Normal": deshace todo lo que se activó. */
     fun normalProfile() = task("Perfil Normal") {
         val caps = _ui.value.caps ?: return@task
+        stopGuard()
         for (t in Tweaks.toggles.filter { it.id in store.active() }) {
             val r = t.revert(caps, store)
             if (r.ok) store.setActive(t.id, false)
@@ -191,5 +207,112 @@ class BoosterViewModel(private val app: Application) : AndroidViewModel(app) {
         if (r.ok) store.setFrozen(pkg, false)
         _ui.update { it.copy(frozen = store.frozen()) }
         report("Reactivada: $pkg", r)
+    }
+
+    // ------------------------------------------------- seguridad: resolución
+
+    private var guardJob: Job? = null
+
+    /** Cuenta atrás de 15 s en pantalla + reversión programada en el shell (20 s). */
+    private fun startGuard() {
+        guardJob?.cancel()
+        guardJob = viewModelScope.launch {
+            ResolutionGuard.arm()
+            for (sec in 15 downTo 1) {
+                _ui.update { it.copy(guardSeconds = sec) }
+                delay(1000)
+            }
+            _ui.update { it.copy(guardSeconds = null) }
+            revertResolution("sin confirmar")
+        }
+    }
+
+    private fun stopGuard() {
+        guardJob?.cancel()
+        _ui.update { it.copy(guardSeconds = null) }
+        viewModelScope.launch { ResolutionGuard.disarm() }
+    }
+
+    /** El usuario confirma que la pantalla se ve bien: se mantiene la resolución. */
+    fun confirmResolution() = stopGuard()
+
+    /** El usuario no la ve bien: se revierte ya. */
+    fun cancelResolution() {
+        guardJob?.cancel()
+        _ui.update { it.copy(guardSeconds = null) }
+        viewModelScope.launch { revertResolution("revertida por el usuario") }
+    }
+
+    private suspend fun revertResolution(why: String) {
+        val r = ShizukuShell.exec("wm size reset")
+        ResolutionGuard.disarm()
+        if (r.ok) {
+            store.setActive("resolution", false)
+            _ui.update { it.copy(active = store.active()) }
+        }
+        report("Resolución restaurada ($why)", r)
+    }
+
+    fun setResScale(v: Float) {
+        store.setResScale(v)
+        _ui.update { it.copy(resScale = store.resScale()) }
+        // Si ya estaba activa, se reaplica con el nuevo nivel (y se vuelve a pedir confirmación).
+        if ("resolution" in store.active()) task("Resolución") {
+            val caps = _ui.value.caps ?: return@task
+            val r = Tweaks.all.first { it.id == "resolution" }.apply(caps, store)
+            report("Resolución ${(store.resScale() * 100).roundToInt()} %", r)
+            if (r.ok) startGuard()
+        }
+    }
+
+    // ------------------------------------------------ restringir en segundo plano
+
+    fun restrict(pkg: String) = task("Restringir fondo") {
+        val r = PerApp.restrictBackground(pkg)
+        if (r.ok) store.setRestricted(pkg, true)
+        _ui.update { it.copy(restricted = store.restricted()) }
+        report("Fondo restringido: $pkg", r)
+    }
+
+    fun allow(pkg: String) = task("Permitir fondo") {
+        val r = PerApp.allowBackground(pkg)
+        if (r.ok) store.setRestricted(pkg, false)
+        _ui.update { it.copy(restricted = store.restricted()) }
+        report("Fondo permitido: $pkg", r)
+    }
+
+    // ------------------------------------------------------ restaurar todo
+
+    /** Botón de pánico: deshace todo lo que la app haya tocado. */
+    fun restoreAll() = task("Restaurar todo") {
+        val caps = _ui.value.caps ?: return@task
+        guardJob?.cancel()
+        _ui.update { it.copy(guardSeconds = null) }
+        ResolutionGuard.disarm()
+        for (t in Tweaks.toggles) {
+            report("${t.title} (revertido)", t.revert(caps, store))
+            store.setActive(t.id, false)
+        }
+        for (p in store.frozen().toList()) {
+            val r = PerApp.unfreeze(p)
+            if (r.ok) store.setFrozen(p, false)
+            report("Reactivada: $p", r)
+        }
+        for (p in store.restricted().toList()) {
+            val r = PerApp.allowBackground(p)
+            if (r.ok) store.setRestricted(p, false)
+            report("Fondo permitido: $p", r)
+        }
+        for (p in store.tuned().toList()) {
+            val r = PerApp.gameReset(p)
+            if (r.ok) store.setTuned(p, false)
+            report("Restaurado: $p", r)
+        }
+        _ui.update {
+            it.copy(
+                active = store.active(), frozen = store.frozen(),
+                restricted = store.restricted(), tuned = store.tuned()
+            )
+        }
     }
 }

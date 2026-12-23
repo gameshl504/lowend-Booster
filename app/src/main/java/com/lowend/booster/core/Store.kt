@@ -22,6 +22,14 @@ class Store(context: Context) {
     fun setFrozen(pkg: String, on: Boolean) =
         putSet("frozen", if (on) frozen() + pkg else frozen() - pkg)
 
+    fun restricted(): Set<String> = getSet("restricted")
+    fun setRestricted(pkg: String, on: Boolean) =
+        putSet("restricted", if (on) restricted() + pkg else restricted() - pkg)
+
+    /** Escala de resolución elegida (0.60 – 0.85). Por defecto 0.75. */
+    fun resScale(): Float = (getString("res_scale")?.toFloatOrNull() ?: 0.75f).coerceIn(0.6f, 0.85f)
+    fun setResScale(v: Float) = putString("res_scale", v.toString())
+
     fun tuned(): Set<String> = getSet("tuned")
     fun setTuned(pkg: String, on: Boolean) =
         putSet("tuned", if (on) tuned() + pkg else tuned() - pkg)

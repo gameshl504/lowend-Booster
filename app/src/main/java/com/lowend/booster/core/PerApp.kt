@@ -56,6 +56,14 @@ object PerApp {
     suspend fun unfreeze(pkg: String) =
         if (!valid(pkg)) invalid(pkg) else ShizukuShell.exec("pm enable --user 0 $pkg")
 
+    // ---- Restringir fondo: alternativa más segura que congelar ----
+    // La app sigue instalada y se abre normal; solo deja de correr en segundo plano.
+    suspend fun restrictBackground(pkg: String) =
+        if (!valid(pkg)) invalid(pkg) else ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND ignore")
+
+    suspend fun allowBackground(pkg: String) =
+        if (!valid(pkg)) invalid(pkg) else ShizukuShell.exec("cmd appops set $pkg RUN_IN_BACKGROUND default")
+
     // ---- Ajustes para juegos ----
     /** Game Manager: solo en teléfonos que lo tengan (Android 12+). */
     suspend fun gamePerformanceMode(pkg: String) =

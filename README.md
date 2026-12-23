@@ -29,13 +29,17 @@ Una app pensada para teléfonos como el **Samsung Galaxy A05** (2–4 GB de RAM,
 | Ajuste | Qué hace | Necesita |
 |---|---|---|
 | 🎞️ **Quitar animaciones** | Pone las 3 escalas de animación en 0 | Cualquier Android |
-| 🖥️ **Resolución al 75 %** | Menos píxeles que dibujar → más fps en GPUs débiles | `wm size` |
+| 🖥️ **Bajar resolución** (85 / 75 / 60 %) | Menos píxeles que dibujar → más fps en GPUs débiles. Pide confirmar y se revierte sola | `wm size` |
+| 🌫️ **Quitar desenfoques** | Menos trabajo de GPU en cada frame | Android 12+ |
+| 🗑️ **Limpiar caché** | Libera almacenamiento sin tocar datos | Cualquier Android |
+| 🔒 **Restringir fondo** | La app deja de correr en segundo plano, sin desactivarla | Cualquier Android |
 | 🧹 **Liberar RAM** | Cierra procesos en caché antes de jugar | Cualquier Android |
 | ⚙️ **Recompilar apps** | `speed-profile` para que carguen más fluido | Android 7+ |
 | 🎮 **Modo rendimiento por juego** | Game Manager del sistema | Android 12+ *(opcional)* |
 | 🧊 **Congelar bloatware** | Desactiva apps sin desinstalarlas | Cualquier Android |
 | 📊 **Monitor** | RAM y temperatura en vivo | — |
 | 🔁 **Perfiles** | *Jugar* y *Normal* con un toque | — |
+| ↩️ **Restaurar todo** | Botón que deshace absolutamente todo | — |
 
 > **Sin Game Manager, no pasa nada.** La app prueba qué soporta tu teléfono al abrirse y esconde lo que no existe. Todo lo demás funciona igual.
 
@@ -100,7 +104,7 @@ Es un **prototipo v0.1**: el código ejecuta comandos reales, pero **todavía no
 
 **LowEnd Booster** applies reversible, system-level tweaks to low-end Android phones (2–4 GB RAM) through **Shizuku** — no root needed.
 
-**Features:** disable animations · render at 75 % resolution · free RAM · recompile apps (`speed-profile`) · per-game *performance mode* (only if the phone has Game Manager) · freeze bloatware · live RAM/temperature monitor · one-tap *Play* / *Normal* profiles.
+**Features:** disable animations · lower resolution (85/75/60 % with auto-revert) · free RAM · recompile apps (`speed-profile`) · per-game *performance mode* (only if the phone has Game Manager) · restrict background apps · freeze bloatware · remove blur · trim caches · "Restore all" button · live RAM/temperature monitor · one-tap *Play* / *Normal* profiles.
 
 The app **probes what each phone supports** on launch and hides anything unavailable, so it works on basic devices without Game Manager.
 
